@@ -1,0 +1,77 @@
+const express = require("express");
+const { DatabaseSync } = require("node:sqlite");
+const path = require("path");
+const fs = require("fs");
+
+const DATA_DIR = path.join(__dirname, "data");
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const db = new DatabaseSync(path.join(DATA_DIR, "guestbook.db"));
+db.exec("PRAGMA journal_mode = WAL");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS guestbook (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )
+`);
+
+const NAME_MAX = 30;
+const MESSAGE_MAX = 200;
+
+// 極簡防洗版：同一 IP 5 秒內只能送出一則留言
+const lastPostAt = new Map();
+const RATE_LIMIT_MS = 5000;
+
+const app = express();
+app.use(express.json({ limit: "10kb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/api/messages", (req, res) => {
+  const rows = db
+    .prepare("SELECT id, name, message, created_at FROM guestbook ORDER BY id DESC LIMIT 200")
+    .all();
+  res.json(rows);
+});
+
+app.post("/api/messages", (req, res) => {
+  const ip = req.ip;
+  const now = Date.now();
+  const last = lastPostAt.get(ip) || 0;
+  if (now - last < RATE_LIMIT_MS) {
+    return res.status(429).json({ error: "留言太頻繁了，請稍後再試。" });
+  }
+
+  let { name, message } = req.body || {};
+  if (typeof name !== "string" || typeof message !== "string") {
+    return res.status(400).json({ error: "格式錯誤。" });
+  }
+  name = name.trim();
+  message = message.trim();
+
+  if (!name || !message) {
+    return res.status(400).json({ error: "名字和留言都不能是空的。" });
+  }
+  if (name.length > NAME_MAX) {
+    return res.status(400).json({ error: `名字最多 ${NAME_MAX} 個字。` });
+  }
+  if (message.length > MESSAGE_MAX) {
+    return res.status(400).json({ error: `留言最多 ${MESSAGE_MAX} 個字。` });
+  }
+
+  const info = db
+    .prepare("INSERT INTO guestbook (name, message) VALUES (?, ?)")
+    .run(name, message);
+  const row = db
+    .prepare("SELECT id, name, message, created_at FROM guestbook WHERE id = ?")
+    .get(info.lastInsertRowid);
+
+  lastPostAt.set(ip, now);
+  res.status(201).json(row);
+});
+
+const PORT = process.env.PORT || 8080;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});

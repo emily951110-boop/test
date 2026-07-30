@@ -1,0 +1,16 @@
+{
+  "name": "liao-guanyuan-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "廖冠媛個人介紹網頁 + 訪客留言板",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

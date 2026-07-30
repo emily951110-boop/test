@@ -550,6 +550,134 @@
   @media (max-width: 560px) {
     section { padding: 60px 0; }
   }
+
+  /* 留言板 */
+  .guestbook-form {
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    gap: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 22px;
+    backdrop-filter: blur(10px);
+    margin-bottom: 34px;
+  }
+  .guestbook-form input,
+  .guestbook-form textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--text-main);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 300;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s ease, background 0.3s ease;
+  }
+  .guestbook-form input::placeholder,
+  .guestbook-form textarea::placeholder {
+    color: var(--text-faint);
+  }
+  .guestbook-form input:focus,
+  .guestbook-form textarea:focus {
+    border-color: rgba(56,189,248,0.5);
+    background: rgba(255,255,255,0.06);
+  }
+  .guestbook-form button {
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border: none;
+    border-radius: 12px;
+    padding: 0 26px;
+    color: #061020;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+  }
+  .guestbook-form button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -12px rgba(56,189,248,0.55);
+  }
+  .guestbook-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .guestbook-msg {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    min-height: 16px;
+  }
+  .guestbook-msg.error { color: #f87171; }
+  .guestbook-msg.ok { color: var(--accent-3); }
+
+  @media (max-width: 640px) {
+    .guestbook-form { grid-template-columns: 1fr; }
+  }
+
+  .guestbook-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .guestbook-entry {
+    display: flex;
+    gap: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 18px 20px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .guestbook-avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: #061020;
+    background: linear-gradient(135deg, var(--accent-3), var(--accent-1));
+  }
+  .guestbook-body { flex: 1; min-width: 0; }
+  .guestbook-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .guestbook-name {
+    font-weight: 600;
+    color: var(--text-main);
+    font-size: 14px;
+  }
+  .guestbook-time {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    letter-spacing: 0.5px;
+  }
+  .guestbook-text {
+    color: var(--text-sub);
+    font-size: 14px;
+    line-height: 1.7;
+    font-weight: 300;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .guestbook-empty {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13.5px;
+    padding: 30px 0;
+  }
 </style>
 </head>
 <body>
@@ -565,6 +693,7 @@
       <li><a href="#about">關於我</a></li>
       <li><a href="#interest">興趣</a></li>
       <li><a href="#gallery">相簿</a></li>
+      <li><a href="#guestbook">留言板</a></li>
     </ul>
   </nav>
 
@@ -652,6 +781,24 @@
       </div>
     </section>
 
+    <section id="guestbook">
+      <div class="section-head reveal">
+        <span class="num">04</span>
+        <h2>留言板</h2>
+      </div>
+
+      <form class="guestbook-form reveal" id="guestbookForm">
+        <input type="text" id="gbName" placeholder="你的名字" maxlength="30" autocomplete="off" required>
+        <input type="text" id="gbMessage" placeholder="留一句話給我吧" maxlength="200" autocomplete="off" required>
+        <button type="submit" id="gbSubmit">送出</button>
+        <div class="guestbook-msg" id="gbMsg"></div>
+      </form>
+
+      <div class="guestbook-list" id="guestbookList">
+        <div class="guestbook-empty">載入留言中…</div>
+      </div>
+    </section>
+
     <footer>
       <div class="mark">廖冠媛</div>
       &copy; 2026 · Made with a love for mountains 🏔️
@@ -704,6 +851,108 @@
     document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+    // 留言板
+    const gbForm = document.getElementById('guestbookForm');
+    const gbName = document.getElementById('gbName');
+    const gbMessage = document.getElementById('gbMessage');
+    const gbSubmit = document.getElementById('gbSubmit');
+    const gbMsg = document.getElementById('gbMsg');
+    const gbList = document.getElementById('guestbookList');
+
+    function formatTime(iso) {
+      const d = new Date(iso.replace(' ', 'T') + 'Z');
+      return d.toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderEntry(entry) {
+      const item = document.createElement('div');
+      item.className = 'guestbook-entry';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'guestbook-avatar';
+      avatar.textContent = entry.name.trim().charAt(0).toUpperCase();
+
+      const body = document.createElement('div');
+      body.className = 'guestbook-body';
+
+      const row = document.createElement('div');
+      row.className = 'guestbook-row';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'guestbook-name';
+      nameEl.textContent = entry.name;
+      const timeEl = document.createElement('span');
+      timeEl.className = 'guestbook-time';
+      timeEl.textContent = formatTime(entry.created_at);
+      row.append(nameEl, timeEl);
+
+      const textEl = document.createElement('div');
+      textEl.className = 'guestbook-text';
+      textEl.textContent = entry.message;
+
+      body.append(row, textEl);
+      item.append(avatar, body);
+      return item;
+    }
+
+    function renderList(entries) {
+      gbList.innerHTML = '';
+      if (!entries.length) {
+        gbList.innerHTML = '<div class="guestbook-empty">還沒有留言，來當第一位吧！</div>';
+        return;
+      }
+      entries.forEach(entry => gbList.appendChild(renderEntry(entry)));
+    }
+
+    async function loadMessages() {
+      try {
+        const res = await fetch('/api/messages');
+        if (!res.ok) throw new Error('load failed');
+        const data = await res.json();
+        renderList(data);
+      } catch (err) {
+        gbList.innerHTML = '<div class="guestbook-empty">留言載入失敗，請重新整理頁面。</div>';
+      }
+    }
+
+    gbForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      gbMsg.textContent = '';
+      gbMsg.className = 'guestbook-msg';
+
+      const name = gbName.value.trim();
+      const message = gbMessage.value.trim();
+      if (!name || !message) {
+        gbMsg.textContent = '名字和留言都不能是空的。';
+        gbMsg.className = 'guestbook-msg error';
+        return;
+      }
+
+      gbSubmit.disabled = true;
+      try {
+        const res = await fetch('/api/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, message })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '送出失敗');
+
+        if (gbList.querySelector('.guestbook-empty')) gbList.innerHTML = '';
+        gbList.insertBefore(renderEntry(data), gbList.firstChild);
+
+        gbMessage.value = '';
+        gbMsg.textContent = '留言送出成功！';
+        gbMsg.className = 'guestbook-msg ok';
+      } catch (err) {
+        gbMsg.textContent = err.message || '送出失敗，請稍後再試。';
+        gbMsg.className = 'guestbook-msg error';
+      } finally {
+        gbSubmit.disabled = false;
+      }
+    });
+
+    loadMessages();
   </script>
 
 </body>
